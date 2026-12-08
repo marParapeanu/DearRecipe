@@ -14,9 +14,8 @@ namespace DearRecipe.ViewModels
         [Display(Name = "The story (a memory, a poem, a letter...)")]
         public string Story { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "Ingredients are required.")]
         [Display(Name = "Ingredients")]
-        public string Ingredients { get; set; } = string.Empty;
+        public List<string>? Ingredients { get; set; }
 
         [Required(ErrorMessage = "Preparation method is required.")]
         [Display(Name = "Preparation method")]
