@@ -93,6 +93,9 @@ namespace DearRecipe.Areas.Identity.Pages.Account
 
             if (result.Succeeded)
             {
+
+                await _userManager.AddToRoleAsync(user, "User");
+
                 _logger.LogInformation("A new account was created for {Email}.", Input.Email);
 
                 // Log the user in right away and send them to the home page.
