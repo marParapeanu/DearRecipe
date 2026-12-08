@@ -34,5 +34,98 @@ namespace DearRecipe.Controllers
            
             return View();
         }
+
+        //nu are niciun sens sa avem Show: nu avem alte informatii despre o categorie,
+        //doar numele si lista de retete, care se poate vedea in Index
+
+        [HttpGet]
+        public IActionResult New()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> New(Category cat)
+        {
+            if (ModelState.IsValid)
+            {
+                db.Categories.Add(cat);
+                await db.SaveChangesAsync();
+                TempData["message"] = "Category added successfully";
+                TempData["messageType"] = "alert-success";
+                return RedirectToAction("Index");
+            }
+            else
+            {
+                return View(cat);
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id)
+        {
+            Category? category = await db.Categories.FindAsync(id);
+
+            if (category is null)
+            {
+                return NotFound();
+            }
+
+            return View(category);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Edit(int id, Category requestCategory)
+        {
+            Category? category = await db.Categories.FindAsync(id);
+
+            if (category is null)
+            {
+                return NotFound();
+            }
+
+            if (ModelState.IsValid)
+            {
+                category.Name = requestCategory.Name;
+                await db.SaveChangesAsync();
+                TempData["message"] = "Category updated successfully";
+                TempData["messageType"] = "alert-success";
+                return RedirectToAction("Index");
+            }
+            else
+            {
+                return View(requestCategory);
+            }
+
+
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Delete(int id)
+        {
+            Category? category = await db.Categories.FindAsync(id);
+
+            if (category is null)
+            {
+                return NotFound();
+            }
+
+            bool hasRecipes = await (from recipe in db.Recipes
+                                     where recipe.CategoryId == id
+                                     select recipe).AnyAsync();
+
+            if (hasRecipes)
+            {
+                TempData["message"] = "This category has recipes, so it cannot be deleted";
+                TempData["messageType"] = "alert-danger";
+                return RedirectToAction("Index");
+            }
+
+            db.Categories.Remove(category);
+            await db.SaveChangesAsync();
+            TempData["message"] = "Category deleted successfully";
+            TempData["messageType"] = "alert-success";
+            return RedirectToAction("Index");
+        }
     }
 }
