@@ -37,7 +37,7 @@ namespace DearRecipe.ViewModels
         public int? CategoryId { get; set; }
 
         [Display(Name = "Photos")]
-        public List<IFormFile> Photos { get; set; } = new();
+        public List<IFormFile>? Photos { get; set; }
 
         public IEnumerable<SelectListItem> Categories { get; set; } = Enumerable.Empty<SelectListItem>();
     }

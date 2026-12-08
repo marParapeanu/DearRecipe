@@ -68,7 +68,9 @@ namespace DearRecipe.Controllers
                 ModelState.AddModelError(nameof(model.CategoryId), "Please choose a valid category.");
             }
 
-            foreach (var photo in model.Photos)
+            var photos = model.Photos ?? new List<IFormFile>();
+
+            foreach (var photo in photos)
             {
                 var extension = Path.GetExtension(photo.FileName).ToLowerInvariant();
 
@@ -112,7 +114,7 @@ namespace DearRecipe.Controllers
 
             try
             {
-                foreach (var photo in model.Photos)
+                foreach (var photo in photos)
                 {
                     var fileName = $"{Guid.NewGuid()}{Path.GetExtension(photo.FileName).ToLowerInvariant()}";
                     var fullPath = Path.Combine(uploadFolder, fileName);
