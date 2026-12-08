@@ -3,6 +3,8 @@
     ViewData["Title"] = Model.Title;
     var ingredients = Model.Ingredients.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     var images = Model.Media.Where(m => m.Type == MediaType.Image).ToList();
+    var fullName = $"{Model.User?.FirstName} {Model.User?.LastName}".Trim();
+    var authorName = string.IsNullOrEmpty(fullName) ? Model.User?.UserName : fullName;
 }
 
 @if (TempData["SuccessMessage"] is string message)
@@ -13,7 +15,7 @@
 <article class="mx-auto" style="max-width: 760px;">
     <h1 class="mb-1">@Model.Title</h1>
     <p class="text-muted">
-        by @Model.User?.FirstName @Model.User?.LastName
+        by @authorName
         · @Model.Category?.Name
         · @Model.PreparationTime min
         · @Model.Servings servings

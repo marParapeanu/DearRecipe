@@ -13,6 +13,7 @@ namespace DearRecipe.Controllers
     {
         private static readonly string[] AllowedImageExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
         private const long MaxImageSizeBytes = 5 * 1024 * 1024;
+        private const int MaxIngredientLength = 100;
 
         private readonly ApplicationDbContext _db;
         private readonly UserManager<ApplicationUser> _userManager;
@@ -46,6 +47,7 @@ namespace DearRecipe.Controllers
 
         [Authorize]
         [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<IActionResult> Create()
         {
             var model = new RecipeCreateViewModel
@@ -67,6 +69,23 @@ namespace DearRecipe.Controllers
             {
                 ModelState.AddModelError(nameof(model.CategoryId), "Please choose a valid category.");
             }
+
+            var ingredients = (model.Ingredients ?? new List<string>())
+                .Select(i => i.Trim())
+                .Where(i => i.Length > 0)
+                .ToList();
+
+            if (ingredients.Count == 0)
+            {
+                ModelState.AddModelError(nameof(model.Ingredients), "Add at least one ingredient.");
+            }
+            else if (ingredients.Any(i => i.Length > MaxIngredientLength))
+            {
+                ModelState.AddModelError(nameof(model.Ingredients),
+                    $"An ingredient can have at most {MaxIngredientLength} characters.");
+            }
+
+            model.Ingredients = ingredients;
 
             var photos = model.Photos ?? new List<IFormFile>();
 
@@ -99,7 +118,7 @@ namespace DearRecipe.Controllers
             {
                 Title = model.Title.Trim(),
                 Story = model.Story.Trim(),
-                Ingredients = model.Ingredients.Trim(),
+                Ingredients = string.Join("\n", ingredients),
                 PreparationMethod = model.PreparationMethod.Trim(),
                 PreparationTime = model.PreparationTime!.Value,
                 Servings = model.Servings!.Value,
