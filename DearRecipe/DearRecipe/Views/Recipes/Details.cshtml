@@ -1,0 +1,40 @@
+﻿@model DearRecipe.Models.Recipe
+@{
+    ViewData["Title"] = Model.Title;
+    var ingredients = Model.Ingredients.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    var images = Model.Media.Where(m => m.Type == MediaType.Image).ToList();
+}
+
+@if (TempData["SuccessMessage"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+
+<article class="mx-auto" style="max-width: 760px;">
+    <h1 class="mb-1">@Model.Title</h1>
+    <p class="text-muted">
+        by @Model.User?.FirstName @Model.User?.LastName
+        · @Model.Category?.Name
+        · @Model.PreparationTime min
+        · @Model.Servings servings
+    </p>
+
+    @foreach (var image in images)
+    {
+        <img src="@image.Path" alt="@Model.Title" class="img-fluid rounded mb-3" />
+    }
+
+    <h2 class="h5 mt-4">The story</h2>
+    <p style="white-space: pre-line;">@Model.Story</p>
+
+    <h2 class="h5 mt-4">Ingredients</h2>
+    <ul>
+        @foreach (var ingredient in ingredients)
+        {
+            <li>@ingredient</li>
+        }
+    </ul>
+
+    <h2 class="h5 mt-4">Preparation method</h2>
+    <p style="white-space: pre-line;">@Model.PreparationMethod</p>
+</article>
