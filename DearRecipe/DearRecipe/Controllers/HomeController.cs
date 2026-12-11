@@ -17,11 +17,28 @@ namespace DearRecipe.Controllers
 
         public async Task<IActionResult> Index()
         {
+            var sort = HttpContext.Request.Query["sort"].ToString();
+
+
             IQueryable<Recipe> recipes = db.Recipes
                 .Include(r => r.User)
                 .Include(r => r.Media)
-                .OrderByDescending(r => r.CreatedAt)
-                .ThenByDescending(r => r.Id);
+                .Include(v => v.Votes);
+
+            if (sort=="popular")
+            {
+                recipes=recipes
+                    .OrderByDescending(r => r.Votes.Count)
+                    .ThenByDescending(r => r.CreatedAt)
+                    .ThenByDescending(r => r.Id);
+            }
+            else
+            {
+                recipes = recipes
+                    .OrderByDescending(r => r.CreatedAt)
+                    .ThenByDescending(r => r.Id);
+            }
+
 
             if (TempData.ContainsKey("message"))
             {
@@ -29,7 +46,7 @@ namespace DearRecipe.Controllers
                 ViewBag.MessageType = TempData["messageType"];
             }
             
-            int _perPage = 2;
+            int _perPage = 6;
             int totalItems = await recipes.CountAsync();
             int lastPage = (int)Math.Ceiling((double)totalItems / _perPage);
 
@@ -53,7 +70,11 @@ namespace DearRecipe.Controllers
 
             ViewBag.Recipes = paginatedRecipes;
 
-            ViewBag.PaginationBaseUrl = "/Home/Index/?page";
+            ViewBag.Sort = sort;
+
+            ViewBag.PaginationBaseUrl = sort== "popular" 
+                                        ? "/Home/Index/?sort=popular&page=" 
+                                        : "/Home/Index/?page=";
 
             return View();
         }

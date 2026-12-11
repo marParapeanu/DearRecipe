@@ -42,6 +42,15 @@ namespace DearRecipe.Controllers
                 return NotFound();
             }
 
+
+            ViewBag.VoteCount = await _db.Votes.CountAsync(v => v.RecipeId == id);
+
+            var userId = _userManager.GetUserId(User);
+            ViewBag.HasVoted = userId != null
+                                             && await _db.Votes.AnyAsync(
+                                                    v => v.RecipeId == id 
+                                                    && v.UserId == userId);
+
             return View(recipe);
         }
 

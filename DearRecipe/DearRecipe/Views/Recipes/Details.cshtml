@@ -21,6 +21,9 @@
         · @Model.Servings servings
     </p>
 
+    <partial name="_VoteButton" model="Model" />
+
+
     @foreach (var image in images)
     {
         <img src="@image.Path" alt="@Model.Title" class="img-fluid rounded mb-3" />

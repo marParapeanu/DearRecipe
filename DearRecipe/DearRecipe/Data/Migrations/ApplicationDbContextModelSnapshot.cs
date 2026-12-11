@@ -249,6 +249,24 @@ namespace DearRecipe.Data.Migrations
                     b.ToTable("RecipeMedia");
                 });
 
+            modelBuilder.Entity("DearRecipe.Models.Vote", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("RecipeId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId", "RecipeId");
+
+                    b.HasIndex("RecipeId");
+
+                    b.ToTable("Votes");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -416,6 +434,25 @@ namespace DearRecipe.Data.Migrations
                     b.Navigation("Recipe");
                 });
 
+            modelBuilder.Entity("DearRecipe.Models.Vote", b =>
+                {
+                    b.HasOne("DearRecipe.Models.Recipe", "Recipe")
+                        .WithMany("Votes")
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DearRecipe.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Recipe");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -475,6 +512,8 @@ namespace DearRecipe.Data.Migrations
             modelBuilder.Entity("DearRecipe.Models.Recipe", b =>
                 {
                     b.Navigation("Media");
+
+                    b.Navigation("Votes");
                 });
 #pragma warning restore 612, 618
         }

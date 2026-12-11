@@ -1,0 +1,26 @@
+﻿@model DearRecipe.Models.Recipe
+
+<div class="d-flex align-items-center gap-2 my-3">
+    <span>Treasured by @ViewBag.VoteCount</span>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        if (ViewBag.HasVoted == true)
+        {
+            <form method="post" asp-controller="Votes" asp-action="Delete" asp-route-recipeId="@Model.Id">
+                <button type="submit" class="btn btn-success btn-sm">Treasured</button>
+            </form>
+        }
+        else
+        {
+            <form method="post" asp-controller="Votes" asp-action="New" asp-route-recipeId="@Model.Id">
+                <button type="submit" class="btn btn-outline-success btn-sm">Treasure</button>
+            </form>
+        }
+    }
+    else
+    {
+        <a class="btn btn-outline-secondary btn-sm" asp-area="Identity" asp-page="/Account/Login"
+           asp-route-returnUrl="@Context.Request.Path">Log in to treasure</a>
+    }
+</div>

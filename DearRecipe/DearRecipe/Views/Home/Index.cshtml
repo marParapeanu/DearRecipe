@@ -7,6 +7,13 @@
     <div class="alert @ViewBag.MessageType">@ViewBag.Message</div>
 }
 
+<div class="mb-3">
+    <a class="btn btn-sm @(ViewBag.Sort == "popular" ? "btn-outline-secondary" : "btn-secondary")"
+       href="/Home/Index">Recent</a>
+    <a class="btn btn-sm @(ViewBag.Sort == "popular" ? "btn-secondary" : "btn-outline-secondary")"
+       href="/Home/Index?sort=popular">Popular</a>
+</div>
+
 <div class="row">
     @foreach (DearRecipe.Models.Recipe recipe in ViewBag.Recipes)
     {
@@ -26,6 +33,7 @@
                     <h5 class="card-title">@recipe.Title</h5>
                     <p class="card-text text-muted">by @recipe.User?.FirstName @recipe.User?.LastName</p>
                     <p class="card-text">@recipe.PreparationTime min</p>
+                    <p class="card-text">Treasured by @recipe.Votes.Count</p>
                     <a class="btn btn-outline-success" href="/Recipes/Details/@recipe.Id">Read the recipe</a>
                 </div>
             </div>
