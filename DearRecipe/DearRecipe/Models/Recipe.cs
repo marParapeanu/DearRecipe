@@ -35,5 +35,7 @@ namespace DearRecipe.Models
         public ApplicationUser? User { get; set; }
 
         public ICollection<RecipeMedia> Media { get; set; } = new List<RecipeMedia>();
+
+        public ICollection<Vote> Votes { get; set; } = new List<Vote>();
     }
 }

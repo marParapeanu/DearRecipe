@@ -10,6 +10,7 @@ namespace DearRecipe.Data
         public DbSet<Category> Categories => Set<Category>();
         public DbSet<Recipe> Recipes => Set<Recipe>();
         public DbSet<RecipeMedia> RecipeMedia => Set<RecipeMedia>();
+        public DbSet<Vote> Votes => Set<Vote>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -36,6 +37,23 @@ namespace DearRecipe.Data
                 .WithMany(r => r.Media)
                 .HasForeignKey(m => m.RecipeId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+
+            builder.Entity<Vote>()
+                .HasKey(v => new { v.UserId, v.RecipeId });
+
+            builder.Entity<Vote>()
+                .HasOne(v => v.User)
+                .WithMany()
+                .HasForeignKey(v => v.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<Vote>()
+                .HasOne(v => v.Recipe)
+                .WithMany(r => r.Votes)
+                .HasForeignKey(v => v.RecipeId)
+                .OnDelete(DeleteBehavior.Cascade);
+
 
             builder.Entity<Category>().HasData(
                 new Category { Id = 1, Name = "Breakfast" },
