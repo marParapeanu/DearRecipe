@@ -20,6 +20,7 @@ namespace DearRecipe.Controllers
             IQueryable<Recipe> recipes = db.Recipes
                 .Include(r => r.User)
                 .Include(r => r.Media)
+                .Include(v => v.Votes)
                 .OrderByDescending(r => r.CreatedAt)
                 .ThenByDescending(r => r.Id);
 
@@ -29,7 +30,7 @@ namespace DearRecipe.Controllers
                 ViewBag.MessageType = TempData["messageType"];
             }
             
-            int _perPage = 2;
+            int _perPage = 6;
             int totalItems = await recipes.CountAsync();
             int lastPage = (int)Math.Ceiling((double)totalItems / _perPage);
 

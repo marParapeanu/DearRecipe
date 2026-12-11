@@ -26,6 +26,7 @@
                     <h5 class="card-title">@recipe.Title</h5>
                     <p class="card-text text-muted">by @recipe.User?.FirstName @recipe.User?.LastName</p>
                     <p class="card-text">@recipe.PreparationTime min</p>
+                    <p class="card-text">Treasured by @recipe.Votes.Count</p>
                     <a class="btn btn-outline-success" href="/Recipes/Details/@recipe.Id">Read the recipe</a>
                 </div>
             </div>
