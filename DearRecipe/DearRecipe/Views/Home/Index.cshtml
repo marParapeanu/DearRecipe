@@ -1,8 +1,59 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+@if (ViewBag.Message != null)
+{
+    <div class="alert @ViewBag.MessageType">@ViewBag.Message</div>
+}
+
+<div class="row">
+    @foreach (DearRecipe.Models.Recipe recipe in ViewBag.Recipes)
+    {
+        var image = recipe.Media.FirstOrDefault(m => m.Type == DearRecipe.Models.MediaType.Image);
+
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                @if (image != null)
+                {
+                    <img src="@image.Path" class="card-img-top" style="height: 200px; object-fit: cover;" alt="@recipe.Title" />
+                }
+                else
+                {
+                    <div class="bg-secondary-subtle" style="height: 200px;"></div>
+                }
+                <div class="card-body">
+                    <h5 class="card-title">@recipe.Title</h5>
+                    <p class="card-text text-muted">by @recipe.User?.FirstName @recipe.User?.LastName</p>
+                    <p class="card-text">@recipe.PreparationTime min</p>
+                    <a class="btn btn-outline-success" href="/Recipes/Details/@recipe.Id">Read the recipe</a>
+                </div>
+            </div>
+        </div>
+    }
 </div>
+
+@if (ViewBag.lastPage > 1)
+{
+    int current = ViewBag.CurrentPage;
+    int last = ViewBag.lastPage;
+
+    <nav>
+        <ul class="pagination justify-content-center">
+            <li class="page-item @(current == 1 ? "disabled" : "")">
+                <a class="page-link" href="@ViewBag.PaginationBaseUrl=@(current - 1)">&lsaquo;</a>
+            </li>
+
+            @for (int i = 1; i <= last; i++)
+            {
+                <li class="page-item @(i == current ? "active" : "")">
+                    <a class="page-link" href="@ViewBag.PaginationBaseUrl=@i">@i</a>
+                </li>
+            }
+
+            <li class="page-item @(current == last ? "disabled" : "")">
+                <a class="page-link" href="@ViewBag.PaginationBaseUrl=@(current + 1)">&rsaquo;</a>
+            </li>
+        </ul>
+    </nav>
+}
