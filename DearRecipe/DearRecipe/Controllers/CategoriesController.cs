@@ -47,6 +47,13 @@ namespace DearRecipe.Controllers
         [HttpPost]
         public async Task<IActionResult> New(Category cat)
         {
+
+            bool nameExists = await db.Categories.AnyAsync(c => c.Name == cat.Name);
+            if (nameExists)
+            {
+                ModelState.AddModelError("Name", "A category with this name already exists");
+            }
+
             if (ModelState.IsValid)
             {
                 db.Categories.Add(cat);
@@ -84,6 +91,12 @@ namespace DearRecipe.Controllers
                 return NotFound();
             }
 
+            bool nameExists = await db.Categories.AnyAsync(c => c.Name == requestCategory.Name && c.Id != id);
+            if (nameExists)
+            {
+                ModelState.AddModelError("Name", "A category with this name already exists");
+            }
+
             if (ModelState.IsValid)
             {
                 category.Name = requestCategory.Name;
@@ -110,16 +123,24 @@ namespace DearRecipe.Controllers
                 return NotFound();
             }
 
-            bool hasRecipes = await (from recipe in db.Recipes
+            int recipeCount = await (from recipe in db.Recipes
                                      where recipe.CategoryId == id
-                                     select recipe).AnyAsync();
+                                     select recipe).CountAsync();
 
-            if (hasRecipes)
-            {
-                TempData["message"] = "This category has recipes, so it cannot be deleted";
+            if (recipeCount > 0)
+            {   
+                if(recipeCount == 1)
+                {
+                    TempData["message"] = $"This category has {recipeCount} recipe, so it cannot be deleted. Move it to another category first.";
+                }
+                else
+                {
+                    TempData["message"] = $"This category has {recipeCount} recipes, so it cannot be deleted. Move them to another category first.";
+                }
                 TempData["messageType"] = "alert-danger";
                 return RedirectToAction("Index");
             }
+
 
             db.Categories.Remove(category);
             await db.SaveChangesAsync();
