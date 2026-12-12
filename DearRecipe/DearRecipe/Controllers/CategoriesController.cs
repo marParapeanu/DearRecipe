@@ -47,6 +47,13 @@ namespace DearRecipe.Controllers
         [HttpPost]
         public async Task<IActionResult> New(Category cat)
         {
+
+            bool nameExists = await db.Categories.AnyAsync(c => c.Name == cat.Name);
+            if (nameExists)
+            {
+                ModelState.AddModelError("Name", "A category with this name already exists");
+            }
+
             if (ModelState.IsValid)
             {
                 db.Categories.Add(cat);
@@ -82,6 +89,12 @@ namespace DearRecipe.Controllers
             if (category is null)
             {
                 return NotFound();
+            }
+
+            bool nameExists = await db.Categories.AnyAsync(c => c.Name == requestCategory.Name && c.Id != id);
+            if (nameExists)
+            {
+                ModelState.AddModelError("Name", "A category with this name already exists");
             }
 
             if (ModelState.IsValid)
