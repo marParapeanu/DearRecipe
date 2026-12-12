@@ -18,9 +18,31 @@
             <td>@category.Name</td>
             <td>
                 <a class="btn btn-primary btn-sm" asp-action="Edit" asp-route-id="@category.Id">Edit</a>
-                <form method="post" asp-action="Delete" asp-route-id="@category.Id" class="d-inline">
-                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
-                </form>
+
+                <button type="button" class="btn btn-danger btn-sm"
+                        data-bs-toggle="modal" data-bs-target="#deleteModal-@category.Id">
+                    Delete
+                </button>
+
+                <div class="modal fade" id="deleteModal-@category.Id" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Delete category</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                Are you sure you want to delete <strong>@category.Name</strong>? This can't be undone.
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                <form method="post" asp-action="Delete" asp-route-id="@category.Id">
+                                    <button type="submit" class="btn btn-danger">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </td>
         </tr>
     }
