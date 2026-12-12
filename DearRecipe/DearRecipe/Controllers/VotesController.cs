@@ -47,6 +47,14 @@ namespace DearRecipe.Controllers
             }
 
             await db.SaveChangesAsync();
+
+            int count = await db.Votes.CountAsync(v => v.RecipeId == recipeId);
+
+            if (Request.Headers["X-Requested-With"] == "fetch")
+            {
+                return Json(new { count });
+            }
+
             return RedirectToAction("Details", "Recipes", new { id = recipeId });
         }
 
@@ -61,6 +69,14 @@ namespace DearRecipe.Controllers
                 db.Votes.Remove(vote);
                 await db.SaveChangesAsync();
             }
+
+            int count = await db.Votes.CountAsync(v => v.RecipeId == recipeId);
+
+            if (Request.Headers["X-Requested-With"] == "fetch")
+            {
+                return Json(new { count });
+            }
+
             return RedirectToAction("Details", "Recipes", new { id = recipeId });
         }
 
