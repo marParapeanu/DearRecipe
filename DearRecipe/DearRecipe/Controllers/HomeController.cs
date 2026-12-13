@@ -73,8 +73,8 @@ namespace DearRecipe.Controllers
             ViewBag.Sort = sort;
 
             ViewBag.PaginationBaseUrl = sort== "popular" 
-                                        ? "/Home/Index/?sort=popular&page=" 
-                                        : "/Home/Index/?page=";
+                                        ? "/Home/Index/?sort=popular&page" 
+                                        : "/Home/Index/?page";
 
             return View();
         }
