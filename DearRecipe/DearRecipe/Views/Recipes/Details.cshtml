@@ -12,34 +12,79 @@
     <div class="alert alert-success">@message</div>
 }
 
-<article class="mx-auto" style="max-width: 760px;">
-    <h1 class="mb-1">@Model.Title</h1>
-    <p class="text-muted">
-        by @authorName
-        · @Model.Category?.Name
-        · @Model.PreparationTime min
-        · @Model.Servings servings
-    </p>
+<article class="mx-auto recipe-page">
+    <a asp-controller="Home" asp-action="Index" class="btn btn-link px-0 mb-2">&larr; Back to recipes</a>
 
-    <partial name="_VoteButton" model="Model" />
+    <header class="mb-4">
+        <h1 class="mb-1">@Model.Title</h1>
+        <p class="text-muted mb-2">
+            by <strong>@authorName</strong> · @Model.CreatedAt.ToLocalTime().ToString("d MMMM yyyy")
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+            <span class="badge text-bg-light border">@Model.Category?.Name</span>
+            <span class="badge text-bg-light border">@Model.PreparationTime min</span>
+            <span class="badge text-bg-light border">@Model.Servings servings</span>
+        </div>
 
+        <partial name="_VoteButton" model="Model" />
+    </header>
 
-    @foreach (var image in images)
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2 class="h4 mb-0">The story</h2>
+            <button id="story-toggle" type="button" class="btn btn-sm btn-outline-secondary"
+                    data-bs-toggle="collapse" data-bs-target="#story-text"
+                    aria-expanded="true" aria-controls="story-text">
+                Hide the story
+            </button>
+        </div>
+        <div id="story-text" class="collapse show">
+            <blockquote class="story-text mt-3 mb-0">@Model.Story</blockquote>
+        </div>
+    </section>
+
+    <section class="mb-5">
+        <h2 class="h4">Ingredients</h2>
+        <ul class="list-group list-group-flush">
+            @foreach (var ingredient in ingredients)
+            {
+                <li class="list-group-item">@ingredient</li>
+            }
+        </ul>
+    </section>
+
+    <section class="mb-5">
+        <h2 class="h4">Preparation method</h2>
+        <p class="method-text">@Model.PreparationMethod</p>
+    </section>
+
+    @if (images.Count > 0)
     {
-        <img src="@image.Path" alt="@Model.Title" class="img-fluid rounded mb-3" />
+        <section class="mb-5">
+            <h2 class="h4">Photos</h2>
+            <div class="row g-3">
+                @foreach (var image in images)
+                {
+                    <div class="col-md-6">
+                        <img src="@image.Path" alt="@(image.Caption ?? Model.Title)" class="recipe-photo rounded" />
+                    </div>
+                }
+            </div>
+        </section>
     }
-
-    <h2 class="h5 mt-4">The story</h2>
-    <p style="white-space: pre-line;">@Model.Story</p>
-
-    <h2 class="h5 mt-4">Ingredients</h2>
-    <ul>
-        @foreach (var ingredient in ingredients)
-        {
-            <li>@ingredient</li>
-        }
-    </ul>
-
-    <h2 class="h5 mt-4">Preparation method</h2>
-    <p style="white-space: pre-line;">@Model.PreparationMethod</p>
 </article>
+
+@section Scripts {
+    <script>
+        const storyText = document.getElementById("story-text");
+        const storyToggle = document.getElementById("story-toggle");
+
+        storyText.addEventListener("hidden.bs.collapse", function () {
+            storyToggle.textContent = "Show the story";
+        });
+
+        storyText.addEventListener("shown.bs.collapse", function () {
+            storyToggle.textContent = "Hide the story";
+        });
+    </script>
+}

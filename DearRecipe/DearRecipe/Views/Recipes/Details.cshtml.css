@@ -1,0 +1,26 @@
+.recipe-page {
+    max-width: 760px;
+}
+
+.story-text {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    line-height: 1.7;
+    white-space: pre-line;
+    background-color: #fdf8f3;
+    border-left: 4px solid #d4a373;
+    border-radius: 0 0.5rem 0.5rem 0;
+    padding: 1rem 1.25rem;
+}
+
+.method-text {
+    white-space: pre-line;
+    line-height: 1.7;
+}
+
+.recipe-photo {
+    width: 100%;
+    height: 260px;
+    object-fit: cover;
+}
