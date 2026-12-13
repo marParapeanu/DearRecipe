@@ -10,6 +10,8 @@
     const error = document.getElementById("ingredients-error");
     const publishButton = document.getElementById("publish-button");
     const maxLength = 100;
+    const publishText = publishButton.textContent;
+    const loadingText = publishButton.dataset.loadingText || "Publishing...";
     let isSubmitting = false;
 
     function showError(text) {
@@ -97,14 +99,14 @@
 
         isSubmitting = true;
         publishButton.disabled = true;
-        publishButton.textContent = "Publishing...";
+        publishButton.textContent = loadingText;
     });
 
     window.addEventListener("pageshow", function (event) {
         if (event.persisted) {
             isSubmitting = false;
             publishButton.disabled = false;
-            publishButton.textContent = "Publish recipe";
+            publishButton.textContent = publishText;
         }
     });
 })();
