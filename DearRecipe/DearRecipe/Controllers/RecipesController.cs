@@ -51,6 +51,9 @@ namespace DearRecipe.Controllers
                                                     v => v.RecipeId == id 
                                                     && v.UserId == userId);
 
+            ViewBag.CanEdit = recipe.UserId == userId;
+            ViewBag.CanDelete = recipe.UserId == userId || User.IsInRole("Admin");
+
             return View(recipe);
         }
 
@@ -72,6 +75,189 @@ namespace DearRecipe.Controllers
         [ValidateAntiForgeryToken]
         [RequestSizeLimit(60 * 1024 * 1024)]
         public async Task<IActionResult> Create(RecipeCreateViewModel model)
+        {
+            var ingredients = await ValidateRecipeFormAsync(model);
+
+            if (!ModelState.IsValid)
+            {
+                model.Categories = await GetCategoryOptionsAsync();
+                return View(model);
+            }
+
+            var recipe = new Recipe
+            {
+                Title = model.Title.Trim(),
+                Story = model.Story.Trim(),
+                Ingredients = string.Join("\n", ingredients),
+                PreparationMethod = model.PreparationMethod.Trim(),
+                PreparationTime = model.PreparationTime!.Value,
+                Servings = model.Servings!.Value,
+                CategoryId = model.CategoryId!.Value,
+                UserId = _userManager.GetUserId(User)!,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var savedFiles = new List<string>();
+
+            try
+            {
+                await AddPhotosAsync(model.Photos, recipe, savedFiles);
+                _db.Recipes.Add(recipe);
+                await _db.SaveChangesAsync();
+            }
+            catch
+            {
+                DeleteFiles(savedFiles);
+                throw;
+            }
+
+            TempData["SuccessMessage"] = "Your recipe was published.";
+            return RedirectToAction(nameof(Details), new { id = recipe.Id });
+        }
+
+        [Authorize]
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var recipe = await _db.Recipes
+                .Include(r => r.Media)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+            if (recipe == null)
+            {
+                return NotFound();
+            }
+
+            if (!IsAuthor(recipe))
+            {
+                return RedirectWithAccessDenied(id);
+            }
+
+            var model = new RecipeEditViewModel
+            {
+                Id = recipe.Id,
+                Title = recipe.Title,
+                Story = recipe.Story,
+                Ingredients = recipe.Ingredients
+                    .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .ToList(),
+                PreparationMethod = recipe.PreparationMethod,
+                PreparationTime = recipe.PreparationTime,
+                Servings = recipe.Servings,
+                CategoryId = recipe.CategoryId,
+                ExistingPhotos = GetImages(recipe),
+                Categories = await GetCategoryOptionsAsync()
+            };
+
+            return View(model);
+        }
+
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RequestSizeLimit(60 * 1024 * 1024)]
+        public async Task<IActionResult> Edit(int id, RecipeEditViewModel model)
+        {
+            var recipe = await _db.Recipes
+                .Include(r => r.Media)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+            if (recipe == null)
+            {
+                return NotFound();
+            }
+
+            if (!IsAuthor(recipe))
+            {
+                return RedirectWithAccessDenied(id);
+            }
+
+            var ingredients = await ValidateRecipeFormAsync(model);
+
+            if (!ModelState.IsValid)
+            {
+                model.Id = recipe.Id;
+                model.ExistingPhotos = GetImages(recipe);
+                model.Categories = await GetCategoryOptionsAsync();
+                return View(model);
+            }
+
+            recipe.Title = model.Title.Trim();
+            recipe.Story = model.Story.Trim();
+            recipe.Ingredients = string.Join("\n", ingredients);
+            recipe.PreparationMethod = model.PreparationMethod.Trim();
+            recipe.PreparationTime = model.PreparationTime!.Value;
+            recipe.Servings = model.Servings!.Value;
+            recipe.CategoryId = model.CategoryId!.Value;
+
+            var removeIds = model.RemovePhotoIds ?? new List<int>();
+            var removedMedia = recipe.Media.Where(m => removeIds.Contains(m.Id)).ToList();
+            _db.RecipeMedia.RemoveRange(removedMedia);
+
+            var savedFiles = new List<string>();
+
+            try
+            {
+                await AddPhotosAsync(model.Photos, recipe, savedFiles);
+                await _db.SaveChangesAsync();
+            }
+            catch
+            {
+                DeleteFiles(savedFiles);
+                throw;
+            }
+
+            DeleteFiles(GetUploadedFilePaths(removedMedia));
+
+            TempData["SuccessMessage"] = "Your recipe was updated.";
+            return RedirectToAction(nameof(Details), new { id = recipe.Id });
+        }
+
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var recipe = await _db.Recipes
+                .Include(r => r.Media)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+            if (recipe == null)
+            {
+                return NotFound();
+            }
+
+            if (!IsAuthor(recipe) && !User.IsInRole("Admin"))
+            {
+                return RedirectWithAccessDenied(id);
+            }
+
+            var files = GetUploadedFilePaths(recipe.Media);
+
+            _db.Recipes.Remove(recipe);
+            await _db.SaveChangesAsync();
+
+            DeleteFiles(files);
+
+            TempData["message"] = "The recipe was deleted.";
+            TempData["messageType"] = "alert-success";
+            return RedirectToAction("Index", "Home");
+        }
+
+        private bool IsAuthor(Recipe recipe)
+        {
+            return recipe.UserId == _userManager.GetUserId(User);
+        }
+
+        private IActionResult RedirectWithAccessDenied(int id)
+        {
+            TempData["message"] = "You can only edit or delete your own recipes.";
+            TempData["messageType"] = "alert-danger";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        private async Task<List<string>> ValidateRecipeFormAsync(RecipeCreateViewModel model)
         {
             if (model.CategoryId.HasValue &&
                 !await _db.Categories.AnyAsync(c => c.Id == model.CategoryId.Value))
@@ -96,9 +282,7 @@ namespace DearRecipe.Controllers
 
             model.Ingredients = ingredients;
 
-            var photos = model.Photos ?? new List<IFormFile>();
-
-            foreach (var photo in photos)
+            foreach (var photo in model.Photos ?? new List<IFormFile>())
             {
                 var extension = Path.GetExtension(photo.FileName).ToLowerInvariant();
 
@@ -117,69 +301,62 @@ namespace DearRecipe.Controllers
                 }
             }
 
-            if (!ModelState.IsValid)
-            {
-                model.Categories = await GetCategoryOptionsAsync();
-                return View(model);
-            }
+            return ingredients;
+        }
 
-            var recipe = new Recipe
+        private async Task AddPhotosAsync(List<IFormFile>? photos, Recipe recipe, List<string> savedFiles)
+        {
+            if (photos == null || photos.Count == 0)
             {
-                Title = model.Title.Trim(),
-                Story = model.Story.Trim(),
-                Ingredients = string.Join("\n", ingredients),
-                PreparationMethod = model.PreparationMethod.Trim(),
-                PreparationTime = model.PreparationTime!.Value,
-                Servings = model.Servings!.Value,
-                CategoryId = model.CategoryId!.Value,
-                UserId = _userManager.GetUserId(User)!,
-                CreatedAt = DateTime.UtcNow
-            };
+                return;
+            }
 
             var uploadFolder = Path.Combine(_env.WebRootPath, "uploads", "recipes");
             Directory.CreateDirectory(uploadFolder);
-            var savedFiles = new List<string>();
 
-            try
+            foreach (var photo in photos)
             {
-                foreach (var photo in photos)
+                var fileName = $"{Guid.NewGuid()}{Path.GetExtension(photo.FileName).ToLowerInvariant()}";
+                var fullPath = Path.Combine(uploadFolder, fileName);
+
+                await using (var stream = new FileStream(fullPath, FileMode.Create))
                 {
-                    var fileName = $"{Guid.NewGuid()}{Path.GetExtension(photo.FileName).ToLowerInvariant()}";
-                    var fullPath = Path.Combine(uploadFolder, fileName);
-
-                    await using (var stream = new FileStream(fullPath, FileMode.Create))
-                    {
-                        await photo.CopyToAsync(stream);
-                    }
-
-                    savedFiles.Add(fullPath);
-
-                    recipe.Media.Add(new RecipeMedia
-                    {
-                        Type = MediaType.Image,
-                        Source = MediaSource.Upload,
-                        Path = $"/uploads/recipes/{fileName}"
-                    });
+                    await photo.CopyToAsync(stream);
                 }
 
-                _db.Recipes.Add(recipe);
-                await _db.SaveChangesAsync();
-            }
-            catch
-            {
-                foreach (var file in savedFiles)
+                savedFiles.Add(fullPath);
+
+                recipe.Media.Add(new RecipeMedia
                 {
-                    if (System.IO.File.Exists(file))
-                    {
-                        System.IO.File.Delete(file);
-                    }
-                }
-
-                throw;
+                    Type = MediaType.Image,
+                    Source = MediaSource.Upload,
+                    Path = $"/uploads/recipes/{fileName}"
+                });
             }
+        }
 
-            TempData["SuccessMessage"] = "Your recipe was published.";
-            return RedirectToAction(nameof(Details), new { id = recipe.Id });
+        private List<string> GetUploadedFilePaths(IEnumerable<RecipeMedia> media)
+        {
+            return media
+                .Where(m => m.Source == MediaSource.Upload)
+                .Select(m => Path.Combine(_env.WebRootPath, m.Path.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)))
+                .ToList();
+        }
+
+        private static void DeleteFiles(IEnumerable<string> files)
+        {
+            foreach (var file in files)
+            {
+                if (System.IO.File.Exists(file))
+                {
+                    System.IO.File.Delete(file);
+                }
+            }
+        }
+
+        private static List<RecipeMedia> GetImages(Recipe recipe)
+        {
+            return recipe.Media.Where(m => m.Type == MediaType.Image).ToList();
         }
 
         private async Task<IEnumerable<SelectListItem>> GetCategoryOptionsAsync()

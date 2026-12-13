@@ -1,0 +1,63 @@
+﻿@model DearRecipe.ViewModels.RecipeCreateViewModel
+
+<div class="mb-3">
+    <label asp-for="Title" class="form-label"></label>
+    <input asp-for="Title" class="form-control" placeholder="e.g. Grandma's Sunday apple pie" />
+    <span asp-validation-for="Title" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Story" class="form-label"></label>
+    <textarea asp-for="Story" class="form-control" rows="6"
+              placeholder="Where does this recipe come from? Who taught it to you?"></textarea>
+    <span asp-validation-for="Story" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label for="ingredient-input" class="form-label">Ingredients</label>
+    <div class="input-group">
+        <input id="ingredient-input" type="text" class="form-control" maxlength="100"
+               placeholder="e.g. 200 g flour" />
+        <button id="add-ingredient" type="button" class="btn btn-outline-primary">+ Add</button>
+    </div>
+    <div class="form-text">Type one ingredient, then press Add or Enter.</div>
+    <ul id="ingredient-list" class="list-group mt-2">
+        @foreach (var ingredient in Model.Ingredients ?? new List<string>())
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span>@ingredient</span>
+                <input type="hidden" name="Ingredients" value="@ingredient" />
+                <button type="button" class="btn btn-sm btn-outline-danger remove-ingredient"
+                        aria-label="Remove @ingredient">&times;</button>
+            </li>
+        }
+    </ul>
+    <span id="ingredients-error" asp-validation-for="Ingredients" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="PreparationMethod" class="form-label"></label>
+    <textarea asp-for="PreparationMethod" class="form-control" rows="6"
+              placeholder="Describe the steps..."></textarea>
+    <span asp-validation-for="PreparationMethod" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <label asp-for="PreparationTime" class="form-label"></label>
+        <input asp-for="PreparationTime" type="number" min="1" step="1" class="form-control" />
+        <span asp-validation-for="PreparationTime" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Servings" class="form-label"></label>
+        <input asp-for="Servings" type="number" min="1" step="1" class="form-control" />
+        <span asp-validation-for="Servings" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="CategoryId" class="form-label"></label>
+        <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
+            <option value="">-- Choose a category --</option>
+        </select>
+        <span asp-validation-for="CategoryId" class="text-danger small"></span>
+    </div>
+</div>

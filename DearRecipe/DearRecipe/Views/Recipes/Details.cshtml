@@ -5,11 +5,18 @@
     var images = Model.Media.Where(m => m.Type == MediaType.Image).ToList();
     var fullName = $"{Model.User?.FirstName} {Model.User?.LastName}".Trim();
     var authorName = string.IsNullOrEmpty(fullName) ? Model.User?.UserName : fullName;
+    var canEdit = ViewBag.CanEdit == true;
+    var canDelete = ViewBag.CanDelete == true;
 }
 
 @if (TempData["SuccessMessage"] is string message)
 {
     <div class="alert alert-success">@message</div>
+}
+
+@if (TempData["message"] is string alertMessage)
+{
+    <div class="alert @TempData["messageType"]">@alertMessage</div>
 }
 
 <article class="mx-auto recipe-page">
@@ -25,6 +32,23 @@
             <span class="badge text-bg-light border">@Model.PreparationTime min</span>
             <span class="badge text-bg-light border">@Model.Servings servings</span>
         </div>
+
+        @if (canEdit || canDelete)
+        {
+            <div class="d-flex gap-2 mt-3">
+                @if (canEdit)
+                {
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">Edit</a>
+                }
+                @if (canDelete)
+                {
+                    <button type="button" class="btn btn-outline-danger btn-sm"
+                            data-bs-toggle="modal" data-bs-target="#delete-modal">
+                        Delete
+                    </button>
+                }
+            </div>
+        }
 
         <partial name="_VoteButton" model="Model" />
     </header>
@@ -73,6 +97,29 @@
         </section>
     }
 </article>
+
+@if (canDelete)
+{
+    <div class="modal fade" id="delete-modal" tabindex="-1" aria-labelledby="delete-modal-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="delete-modal-title">Delete recipe</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    Are you sure you want to delete <strong>@Model.Title</strong>? This cannot be undone.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+                        <button type="submit" class="btn btn-danger">Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 
 @section Scripts {
     <script>
